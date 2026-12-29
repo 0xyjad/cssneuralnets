@@ -1,0 +1,17 @@
+{
+  "engine": "firefox",
+  "version": "162.0.1",
+  "os": "macOS-27.2.1-arm64-arm-64bit",
+  "model": "w64-k35-q7",
+  "n": 10000,
+  "correct": 9730,
+  "winner_disagreements": [],
+  "max_logit_error": 0.0001403457034463429,
+  "outside_tolerance": [],
+  "p50_p95_p99_ms": [
+    2.0,
+    3.0,
+    3.0
+  ],
+  "write_median_ms": 1.0
+}

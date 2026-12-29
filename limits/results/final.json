@@ -1,0 +1,5 @@
+{
+  "model": "aug-w64-k35-q7",
+  "audit": 0.965,
+  "audit_n": 3000
+}

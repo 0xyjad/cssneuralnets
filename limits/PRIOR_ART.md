@@ -1,0 +1,11 @@
+# Research context
+
+Evan King's ONNX.css compiles tensors in ONNX graphs to custom properties and includes a handwritten-digit classifier. Graham's earlier pure CSS network demonstrates classification with a native interactive input and counters. These establish direct precedents for the execution substrate. This experiment tests a specific byte budget, numerical agreement and cross-engine cost with reproducible artifacts. [ONNX.css](https://onnx.css.evanking.io/) · [Author's description](https://www.linkedin.com/posts/kingevanm_onnxcss-neural-network-inference-using-activity-7497699304929857537-tnnh) · [Quadrant classifier](https://dev.to/grahamthedev/pure-css-neural-network-aiits-easier-that-you-think-f02)
+
+Han et al. combine pruning and trained weight sharing with encoding. Here a mask removes CSS terms and repeated quantized coefficients allow the compiler to factor sums. We measure the final textual declarations after Brotli. The byte counts include CSS syntax, property registrations and the winner computation. [Deep Compression](https://arxiv.org/abs/1510.00149)
+
+Fake quantization during training and inference with discrete weights are established compression methods. Our CSS computes real-valued activation sums, applies a shared scale per layer and retains floating biases. Binary experiments use ±1 for retained connections, with zeros from the pruning mask. The ternary experiment allows the quantizer itself to produce zero. [Quantization-aware training](https://arxiv.org/abs/1712.05877) · [BinaryConnect](https://arxiv.org/abs/1511.00363) · [Ternary Weight Networks](https://arxiv.org/abs/1605.04711)
+
+Teacher logits at temperature two supply a second training target. The teacher and loss functions run offline. Only the student forward graph appears in CSS. [Distilling the Knowledge in a Neural Network](https://arxiv.org/abs/1503.02531)
+
+Typed custom properties can materialize computed numeric values while unregistered properties carry token streams. The layout experiment tests the effect on an actual learned graph. [CSS Properties and Values API](https://www.w3.org/TR/css-properties-values-api-1/) · [Custom property expansion](https://www.w3.org/TR/css-variables/)

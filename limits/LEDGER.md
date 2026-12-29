@@ -1,0 +1,16 @@
+# Experiment ledger
+
+| Stage | Decision before scoring | Outcome / record |
+|---|---|---|
+| Baseline freeze | Branch at f752a86 and use the exact demo/model.min.css bytes for strict and cross-engine trials | Original files retained byte for byte. |
+| Strict input | Link the baseline stylesheet, encode ten official images as pooled float32 CSS inputs, check one thresholded image through native checkboxes and reset | All three engines passed every pixel, logit and winner check. The first test image of each label was used to exercise all ten classes. |
+| Development split | Use the baseline 54,000 training images. Divide its 6,000 validation images with a stratified split, seed 124, into 3,000 for selection and 3,000 for audit | Both halves had contributed to the baseline architecture decision. The teacher trained on the 54,000 training images. Neither student training nor the student ranking uses the audit examples. |
+| Search 1 | Initialize from teacher, remove units by weight norms, freeze magnitude masks, train discrete codes with a straight-through estimator, Adam and teacher targets | Twelve configurations covering widths 8–64, first-layer densities 14–35%, retained binary ±1, ternary and multilevel integer codes. Fixed scale per layer and floating biases. See search.json. An initial result-writing failure on a NumPy integer was corrected before rerunning the grid. |
+| Factorization | Truncate first matrix with SVD, quantize the two factors and output layer to signed codes up to 31, and compile the bottleneck without an extra activation | Five rank settings. Small ranks lost substantial accuracy. No fine-tuning of factors. See factors.json. |
+| Search 1 selection | Highest development accuracy below 10,000 Brotli bytes | w64-k35-q7, 96.83% development, 96.77% audit. Frozen for three full browser runs. |
+| Augmentation | Train three existing students with mild affine perturbations for 45 more epochs, retaining masks and scales. Combine transformed hard labels with clean supervised and distilled losses | aug-w64-k35-q7 selected by development accuracy at the same size cap. Development rose to 96.97%, audit was 96.50%. See augment.json and final.json. |
+| Browser evaluation | Force CSS winner resolution on each official test image, archive all ten logits and every measured latency | Three engines × three frozen models × 10,000 predictions. Test images had already been evaluated on the baseline and were used for first-stage reporting before the overall investigation finished. This is a retrospective benchmark. |
+| Invalidation / topology | Hold the validation slice fixed, force the final-stage read, compare computed winners with numerical reference | Ten layouts, each with 20 warmups and 240 measured inputs. Untyped hidden expressions were substantially slower. See topology.json. |
+| Package | Restrict public API to supported sequential affine/ReLU graphs, fail on unsupported modules and compare browser outputs to PyTorch | Includes nested modules, consecutive affine layers, no bias, ties, finite checks and file output. |
+
+All model searches used fixed seeds. The Pareto frontier covers the tested configurations. Accuracy/size claims about untested architectures and independent freehand writers remain open.

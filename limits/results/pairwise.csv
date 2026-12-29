@@ -1,0 +1,10 @@
+model,engines,winner_differences,unequal_serialized_logits,max_absolute_difference
+baseline,chrome/firefox,0,30676,0.0002999999999993008
+baseline,chrome/webkit,0,98509,0.00019300000000299633
+baseline,firefox/webkit,0,98514,0.00019300000000299633
+w64-k35-q7,chrome/firefox,0,16846,0.00010000000000331966
+w64-k35-q7,chrome/webkit,0,97298,0.0001409999999992806
+w64-k35-q7,firefox/webkit,0,97291,0.0001409999999992806
+aug-w64-k35-q7,chrome/firefox,0,16619,0.00010000000000331966
+aug-w64-k35-q7,chrome/webkit,0,96723,9.400000000070463e-05
+aug-w64-k35-q7,firefox/webkit,0,96751,9.400000000070463e-05

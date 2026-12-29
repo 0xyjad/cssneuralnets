@@ -1,0 +1,17 @@
+{
+  "engine": "webkit",
+  "version": "27.2",
+  "os": "macOS-27.2.1-arm64-arm-64bit",
+  "model": "baseline",
+  "n": 10000,
+  "correct": 9752,
+  "winner_disagreements": [],
+  "max_logit_error": 1.717794135380757e-05,
+  "outside_tolerance": [],
+  "p50_p95_p99_ms": [
+    9.0,
+    12.0,
+    16.0
+  ],
+  "write_median_ms": 0.0
+}
