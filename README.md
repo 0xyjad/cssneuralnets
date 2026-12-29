@@ -1,45 +1,124 @@
-# Cascading Neural Sheets
+# cssneuralnets
 
-A trained handwritten-digit classifier evaluated by the browser's CSS engine. Open **demo/index.html** directly for the drawing instrument or **demo/strict.html** for the checkbox instrument. Both work from local files. The strict file works with page JavaScript disabled.
+I compiled a neural network into CSS.
 
-![Drawing instrument](results/screenshots/showcase-chrome.png)
+The resulting stylesheet correctly classified 9,752 of 10,000 handwritten digits from the official MNIST test set. Every weighted sum, ReLU activation, output score and class selection happens inside the browser's CSS engine.
 
-## Reproduce
+No JavaScript inference, WebAssembly or WebGPU.
 
-The checked-in models and demos are ready to use. For experiments, install uv and Google Chrome. From this directory run:
+![Recording of a digit being drawn, hidden activations changing, and CSS updating the prediction and ten class scores](assets/demonstration.gif)
+
+[Run the demo](#try-it-yourself) · [Compiler](cascading/__init__.py) · [Benchmarks](limits/results/engines.csv) · [Technical report](limits/REPORT.md) · [Reproduction](docs/reproduction.md)
+
+## Results
+
+| Model | Minified CSS | Brotli | Official MNIST accuracy | Median evaluation in Chrome |
+|---|---:|---:|---:|---:|
+| Original | 322,587 B | 39,938 B | 97.52% | 7.9 ms |
+| Sparse distilled | 88,062 B | 9,387 B | 97.30% | 2.8 ms |
+| Affine augmented | 79,716 B | 8,620 B | 97.06% | 2.0 ms |
+
+The original got the most digits right. Among these three, the affine-augmented model had the smallest stylesheet. The sparse distilled model gained 24 correct answers for 767 extra compressed bytes.
+
+The timings are from an Apple M4. After 20 warmups the harness writes 196 pixels per image, then times a forced computed-style read of the winner. Input writes are measured separately. All **90,000 classifications** across three models and three browser engines matched the corresponding numerical references. [Measurements](limits/results/engines.csv) · [Benchmark harness](limits/browser.py)
+
+## Try it yourself
+
+From a clone, serve the repository root with any static HTTP server:
 
 ```sh
-make install       # Python 3.12 environment and Playwright Firefox / WebKit
-make train         # download checksum-verified MNIST if absent
-make compile       # rebuild both demos from validation-selected weights
-make serve         # http://127.0.0.1:8000
-make test          # offline file URLs, three browser engines
-make bench         # classifier-only Chromium benchmarks
-make experiments   # chunking and structured pruning
+git clone https://github.com/0xyjad/cssneuralnets.git
+cd cssneuralnets
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-The benchmark hardware inventory uses macOS sysctl. Browser revisions come from the pinned Playwright package except for installed Chrome. All training is single-threaded CPU. Seed 417 controls stratified splits, initialization and minibatch ordering. Numerical libraries, processor and browser revisions can affect timings and rounding.
+Open [the drawing instrument](http://127.0.0.1:8000/demo/) or [the JavaScript-free MNIST worksheet](http://127.0.0.1:8000/limits/strict.html). Both use the original model. The models are already compiled. You can also open either HTML file directly from disk.
 
-## From weights to pixels on screen
+## How does this work?
 
-For each output column of a weight matrix, the compiler emits a bias plus the sum of input properties multiplied by literal weights. Internal layers apply max(0, sum). The final layer emits signed logits. If M is the largest logit and K is the class count, the winner is the minimum over all i of **i + K × sign(M − logitᵢ)**. Every maximizing class retains its index and all other classes receive a penalty K. Thus the lowest tied index wins. A single generated counter displays that index. A blank input also has a prediction, determined by learned biases.
-
-Each intermediate, partial sum, logit and winner is a registered numeric property. Inputs default to zero at the point of use. The standalone stylesheet needs one element of class network with normalized row-major inputs named --x0, --x1, etc. A descendant with class prediction renders its counter. Registering and inheriting scalar intermediate values allows the instrument's descendants to reference computed numbers. Browser work scales with coefficients, style invalidation and the number of descendants inheriting state. Timing the instrument can cost more than timing one classifier element.
-
-```sh
-.venv/bin/python -m compiler.css 196-64-10 /tmp/model.css --digits 4
+```text
+y = max(0, w1*x1 + w2*x2 + b)
 ```
 
-The Python API accepts a list of (weight matrix, bias vector) pairs. Every internal layer uses ReLU. The CLI reads the numbered NumPy arrays under models/. The default export rounds to four decimal places and omits exact zeros. Minification retains whitespace surrounding CSS addition and subtraction.
+For two inputs, a neuron can be written as one CSS declaration:
 
-## Training and inputs
+```css
+--h0: max(0, calc(
+    var(--x0) * 0.721 +
+    var(--x1) * -0.342 +
+    0.113
+));
+```
 
-* **Digits** uses scikit-learn's 1,797 samples. A pixel is on at intensity ≥8 of 16. A stratified 20% test split leaves 360 test images. A further 10% validation split leaves 1,293 training and 144 validation images. Training uses Adam with up to 150 epochs. The zero-hidden-width configuration is multinomial linear classification. Clicking a strict grid checkbox changes one CSS input on the form through :has(:checked). Native form reset clears all pixels.
-* **MNIST** retains the official 10,000 test images. The original 60,000 training images supply 54,000 training and 6,000 validation images. Divide intensities by 255 and, for 196-input models, average each disjoint 2×2 block. Train with Adam for up to 35 epochs, batch size 128, learning rate 0.002. Select the highest validation accuracy separately for each instrument. All model comparisons and tests are recorded by architecture.
-* **Freehand** strokes are rasterized into an alpha mask, scaled to fit a 20-pixel box and centered by alpha-weighted centroid on a 28×28 field before pooling. This approximates the alignment of MNIST images. Freehand performance is unmeasured. Sample buttons contain validation-image intensities rounded to bytes and feed the same CSS input properties. JavaScript supplies pixels and times a computed-style read. The matrix uses actual hidden activations clipped to [0,6]. Bars show signed logits mapped to a clipped [−20,20] range with a zero marker.
+The trained model takes a 14×14 grayscale image, evaluates 64 hidden neurons, then produces ten class scores, or logits. Every coefficient is a number literal in the stylesheet. Here is the first hidden activation from the actual export:
 
-## Evidence
+```css
+--h0_0: max(0, 0.1661 + var(--t0_0_0) + var(--t0_0_32) + var(--t0_0_64) + var(--t0_0_96) + var(--t0_0_128) + var(--t0_0_160));
+```
 
-[Measured results](RESULTS.md) · [Prior art and feasibility](RESEARCH.md) · [Run log](PROGRESS.md) · [Machine-readable benchmarks](results/benchmarks.json) · [Full comparison](results/comparison.csv)
+Each partial sum contains up to 32 nonzero weighted inputs. Registered numeric properties materialize the partial sums and activations as computed numbers. Without registration, substituting a variable into multiple later expressions can repeatedly expand the same token stream. The two-input feasibility probe reproduces the difference. [Generated stylesheet](demo/model.css) · [Expansion probe](experiments/probe.py)
 
-This is a small, inspectable compiler target for experimenting with declarative numerical computation and for teaching how a forward pass works. Fixed tensor dimensions, verbose unrolled coefficient expressions and browser-dependent numerical precision limit scaling. There is no softmax or calibrated confidence estimate.
+For a digit with index `i` and score `s`, the stylesheet computes `i + 10 * sign(maxScore - s)`. A maximum-scoring digit keeps its index. Every lower score receives a penalty of ten. Taking the minimum selects the winner, including the lowest index in a tie. A CSS counter displays that integer.
+
+```mermaid
+flowchart LR
+  A[MNIST training images] --> B[Train dense network offline]
+  B --> C[Compile learned weights to CSS]
+  C --> D[Standalone stylesheet]
+  P[Canvas or native HTML controls] --> X[CSS pixel properties]
+  X --> H[Weighted sums and ReLU]
+  D --> H
+  H --> L[Ten logits]
+  L --> W[CSS argmax and digit counter]
+```
+
+## What does JavaScript do?
+
+The drawing instrument captures pointer strokes, rasterizes and centers them, pools pixels, and writes the intensities into CSS custom properties. It reads the computed winner to measure evaluation time. The activation matrix and score bars bind directly to CSS values. [Complete JavaScript](demo/input.js)
+
+To check the boundary yourself, disable JavaScript in browser settings and reload the MNIST worksheet. Select a grayscale image or click pixels in the binary grid. Inspect `--x0`, `--h0_0`, `--s0` and `--winner` on the form as the displayed digit changes. Radio selectors supply stored pixel intensities. Checkbox selectors use `:has(:checked)`. A separate 8×8 strict demo uses a linear model trained on binarized scikit-learn Digits. [MNIST worksheet source](limits/strict.html) · [8×8 worksheet source](demo/strict.html)
+
+## Compile your own model
+
+Install from the repository root with `python -m pip install .` in a Python environment. This example writes a standalone stylesheet for a randomly initialized classifier. Substitute trained weights for useful predictions.
+
+```python
+from torch import nn
+from cascading import compile_css
+
+model = nn.Sequential(nn.Linear(4, 8), nn.ReLU(), nn.Linear(8, 3)).eval()
+compile_css(model, output="model.css")
+```
+
+Link the stylesheet, set `--x0` through `--x3` on an element with class `network`, and put an `<output class="prediction"></output>` inside it. The exporter supports real-valued Linear layers, optional bias, ReLU and nested Sequential containers. Use one exported model per document because property registrations are document-wide. [API and HTML example](limits/README.md#python-api) · [Trained PyTorch example](limits/example.py)
+
+## Making the stylesheet smaller
+
+A zero weight can disappear from CSS entirely. Inputs that share an integer coefficient can be summed before multiplying. The students learned with fixed sparsity masks, quantized weights, and soft targets from the original network. Additional training with affine-transformed digits produced the 8,620-byte model. Low-rank factorization, binary weights and ternary weights were also tested.
+
+![Development accuracy against Brotli size for all 21 configurations, with a detail panel highlighting the three models evaluated in browsers](assets/compression.png)
+
+The plot uses 3,000 development images for model selection. The table above uses the full official test set. Brotli measures the transfer size of the model CSS alone. The smallest student in the search occupied 858 Brotli bytes and reached 56.97% development accuracy. [All 21 configurations](limits/results/frontier.csv) · [Experiment ledger](limits/LEDGER.md)
+
+## Cross-browser verification
+
+For each stylesheet, Playwright supplied all 10,000 official images to Google Chrome 159.0.8154.113, Firefox 162.0.1 and Playwright WebKit 27.2 on macOS. Each engine produced exactly the correct-answer counts shown above. Across 900,000 computed logits, the largest absolute difference from the numerical reference was 0.000194. The archive includes per-image logits, winners and timings for each engine. WebKit here refers to the Playwright build. [Raw observations](limits/results/) · [Pairwise numerical differences](limits/results/pairwise.csv)
+
+## Limitations
+
+- The official test set had already been evaluated during baseline research. On a reserved 3,000-image audit split, the sparse and augmented students scored 96.77% and 96.50%. That split also had historical exposure through baseline model selection.
+- Thresholding the original model's grayscale test inputs to binary gave 90.88% in Python. Accuracy on independently drawn freehand digits remains unmeasured.
+- Evaluation latency depends on the browser, hardware, DOM shape and property inheritance. The timings exclude frame scheduling and painting. [Timing controls](limits/results/paired.json)
+- The browser needs registered numeric custom properties, CSS math including `sign()`, and relational selectors for the strict controls. Each coefficient is unrolled into CSS. The experiments establish performance for small fixed-size dense networks. Larger networks, convolutions and dynamic graphs are outside the compiler's tested scope.
+
+## Reproducing the results
+
+The CPU workflow includes checksum-verified MNIST loading, seeded training, export, tests with document JavaScript disabled, and per-engine benchmarks. The original and optimized models are both checked in. [Commands and environment](docs/reproduction.md) · [Baseline results](RESULTS.md) · [Optimized experiments](limits/REPORT.md)
+
+## Prior art
+
+Graham's CSS quadrant classifier used a trained network and CSS counters. Evan King's ONNX.css compiles graphs to stylesheets and demonstrates handwritten digit classification. TensorFlow.js provides an established browser ML runtime. This repository contributes a scriptless MNIST worksheet, a dense PyTorch exporter, a measured compression frontier and full-test comparisons of CSS evaluation in three engines. [Quadrant classifier](https://dev.to/grahamthedev/pure-css-neural-network-aiits-easier-that-you-think-f02) · [ONNX.css](https://onnx.css.evanking.io/) · [TensorFlow.js](https://www.tensorflow.org/js) · [Research references](limits/PRIOR_ART.md)
+
+## License
+
+Original project code is available under the [MIT license](LICENSE). MNIST sample pixels and their adaptations carry separate attribution and license terms. [Data notices](docs/data.md)
