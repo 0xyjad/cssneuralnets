@@ -40,6 +40,6 @@ The Python API accepts a list of (weight matrix, bias vector) pairs. Every inter
 
 ## Evidence
 
-[Measured results](RESULTS.md) · [Prior art and feasibility](RESEARCH.md) · [Run log](PROGRESS.md) · [Machine-readable benchmarks](results/benchmarks.json) · [Full comparison](results/comparison.csv)
+[Measured results](RESULTS.md) · [Prior art and feasibility](RESEARCH.md) · [Machine-readable benchmarks](results/benchmarks.json) · [Full comparison](results/comparison.csv)
 
 This is a small, inspectable compiler target for experimenting with declarative numerical computation and for teaching how a forward pass works. Fixed tensor dimensions, verbose unrolled coefficient expressions and browser-dependent numerical precision limit scaling. There is no softmax or calibrated confidence estimate.
