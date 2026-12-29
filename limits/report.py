@@ -21,7 +21,7 @@ def read(name):
 def table(name, rows):
     with (R / (name + ".csv")).open("w") as f:
         writer = csv.DictWriter(
-            f, fieldnames=list(dict.fromkeys(k for r in rows for k in r))
+            f, lineterminator="\n", fieldnames=list(dict.fromkeys(k for r in rows for k in r))
         )
         writer.writeheader()
         writer.writerows(rows)
@@ -29,6 +29,8 @@ def table(name, rows):
 
 def save(fig, name):
     fig.savefig(F / (name + ".svg"), bbox_inches="tight")
+    svg = F / (name + ".svg")
+    svg.write_text("\n".join(line.rstrip() for line in svg.read_text().splitlines()) + "\n")
     fig.savefig(F / (name + ".pdf"), bbox_inches="tight")
     plt.close(fig)
 
