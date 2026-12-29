@@ -1,0 +1,6 @@
+typed False depth20 length/value [0, '']
+typed True depth20 length/value [11, '1.04858e+06']
+0 1 [0, -1, 0]
+1 1 [1, 0, 0]
+2 1 [3, 2, 1]
+{'opacity:abs(-1)': True, 'opacity:clamp(0,1,2)': True, 'opacity:if(style(--a: 1): 1; else: 0)': True, 'selector(:has(:checked))': True}

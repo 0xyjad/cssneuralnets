@@ -1,0 +1,20 @@
+[
+  {
+    "name": "chunk32",
+    "bytes": 322587,
+    "validation": 0.9733333333333334,
+    "median_ms": 11.0
+  },
+  {
+    "name": "unchunked",
+    "bytes": 281674,
+    "validation": 0.9733333333333334,
+    "median_ms": 11.100000000558794
+  },
+  {
+    "name": "structured75",
+    "bytes": 245539,
+    "validation": 0.82,
+    "median_ms": 8.300000000745058
+  }
+]
